@@ -1,5 +1,12 @@
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+function getApiBaseUrl(): string {
+  const raw = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) {
+    throw new Error(
+      'NEXT_PUBLIC_API_URL is not configured. Please set it in your environment.'
+    );
+  }
+  return raw.endsWith('/api') ? raw : `${raw}/api`;
+}
 
 const TOKEN_STORAGE_KEY = 'pixelmart_token';
 
@@ -40,7 +47,13 @@ export async function apiRequest<T>(
     ...(options.headers || {}),
   };
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const baseUrl = getApiBaseUrl();
+  const cleanEndpoint = endpoint.replace(/^\/api(?=\/|$)/, '');
+  const normalizedEndpoint = cleanEndpoint.startsWith('/')
+    ? cleanEndpoint
+    : `/${cleanEndpoint}`;
+
+  const response = await fetch(`${baseUrl}${normalizedEndpoint}`, {
     ...options,
     headers,
   });
